@@ -1,0 +1,34 @@
+name: Review one app
+
+on:
+  workflow_call:
+    inputs:
+      app:
+        type: string
+        required: true
+
+permissions: {}
+
+jobs:
+  dev:
+    name: Dev
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    environment: demo-scale-${{ inputs.app }}-dev
+    steps:
+      - name: Simulate dev
+        env:
+          APP: ${{ inputs.app }}
+        run: echo "Simulated dev for $APP"
+
+  prod:
+    name: Prod
+    needs: dev
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    environment: demo-scale-${{ inputs.app }}-prod
+    steps:
+      - name: Simulate prod
+        env:
+          APP: ${{ inputs.app }}
+        run: echo "Simulated prod for $APP"

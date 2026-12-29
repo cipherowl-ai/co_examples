@@ -1,0 +1,43 @@
+name: Approval exercise
+run-name: 13 independent apps · dev and prod approvals
+
+on:
+  push:
+    branches: [sam/approval-scale-demo]
+
+permissions: {}
+
+jobs:
+  guide:
+    name: How to try this exercise
+    if: github.repository == 'cipherowl-ai/co_examples'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Explain the pending reviews
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'MARKDOWN'
+          ## Practice deployment reviews
+
+          Each app has a separate dev and prod review. No code is deployed.
+          All comments, logs and deployment records are public.
+
+          1. Choose **Review deployments**. Approve only `demo-scale-app-01-dev`.
+          2. Check that its prod review appears while the other apps still wait.
+          3. Approve app 02 and 03 in dev together. Check that each requests prod separately.
+          4. Try reviewing several prod entries. Leave a rejection until the end.
+             Rejecting a job can make the workflow fail.
+
+          The other workflow on this commit tests recovery independently.
+          MARKDOWN
+
+  app:
+    name: ${{ matrix.app }}
+    needs: guide
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [app-01, app-02, app-03, app-04, app-05, app-06, app-07, app-08, app-09, app-10, app-11, app-12, app-13]
+    uses: ./.github/workflows/review-one-app.yml
+    with:
+      app: ${{ matrix.app }}
