@@ -1,0 +1,84 @@
+name: Deployment approval demo
+run-name: Approval demo · two web apps and one backend batch
+
+on:
+  push:
+    branches: [sam/approval-ux-demo]
+
+permissions: {}
+
+jobs:
+  preview:
+    name: Preview and simulate backend dev
+    if: github.repository == 'cipherowl-ai/co_examples'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Show approval choices
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'MARKDOWN'
+          ## Approval exercise
+
+          All jobs only print messages. No code is checked out or deployed.
+
+          | Choose in Review deployments | Expected result |
+          | --- | --- |
+          | `demo-web-a-dev` | Only A runs in dev. A then requests a separate prod review. |
+          | `demo-web-b-dev` | B follows the same sequence, independently of A. |
+          | `demo-backend-prod` | Both backend units can run together after one review. |
+
+          Start by selecting only A in dev. Check what is still waiting before
+          you make another decision. Comments and deployment history are public.
+          MARKDOWN
+          echo "Simulation complete for both backend units in dev."
+
+  web-a-dev:
+    name: Web A / dev
+    needs: preview
+    environment: demo-web-a-dev
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "Simulated Web A in dev."
+
+  web-b-dev:
+    name: Web B / dev
+    needs: preview
+    environment: demo-web-b-dev
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "Simulated Web B in dev."
+
+  web-a-prod:
+    name: Web A / prod
+    needs: web-a-dev
+    environment: demo-web-a-prod
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "Simulated Web A in prod."
+
+  web-b-prod:
+    name: Web B / prod
+    needs: web-b-dev
+    environment: demo-web-b-prod
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "Simulated Web B in prod."
+
+  backend-prod:
+    name: Backend ${{ matrix.unit }} / prod
+    needs: preview
+    strategy:
+      fail-fast: false
+      matrix:
+        unit: [api, worker]
+    environment: demo-backend-prod
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - env:
+          UNIT: ${{ matrix.unit }}
+        run: echo "Simulated backend $UNIT in prod."
